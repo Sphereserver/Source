@@ -244,8 +244,8 @@ bool CObjBase::SetNamePool(LPCTSTR pszName)
 	{
 		// Pick random name from the given #NAMES list
 		++pszName;
-		strncpy(szTemp, pszName, sizeof(szTemp));
-		szTemp[sizeof(szTemp) - 1] = '\0';
+		strncpy(szTemp, pszName, COUNTOF(szTemp));
+		szTemp[COUNTOF(szTemp) - 1] = '\0';
 
 		TCHAR *ppArgs[2];
 		Str_ParseCmds(szTemp, ppArgs, COUNTOF(ppArgs));
@@ -264,14 +264,14 @@ bool CObjBase::SetNamePool(LPCTSTR pszName)
 			}
 		}
 
-		strncpy(szTemp, s.GetKey(), sizeof(szTemp));
-		szTemp[sizeof(szTemp) - 1] = '\0';
+		strncpy(szTemp, s.GetKey(), COUNTOF(szTemp));
+		szTemp[COUNTOF(szTemp) - 1] = '\0';
 	}
 	else
 	{
 		// Directly set the given name
-		strncpy(szTemp, pszName, sizeof(szTemp));
-		szTemp[sizeof(szTemp) - 1] = '\0';
+		strncpy(szTemp, pszName, COUNTOF(szTemp));
+		szTemp[COUNTOF(szTemp) - 1] = '\0';
 	}
 
 	if ( !CObjBaseTemplate::SetName(szTemp) )
@@ -468,8 +468,8 @@ void CObjBase::Emote(LPCTSTR pszTextYou, LPCTSTR pszTextThem, CClient *pClientEx
 	{
 		// Items on ground or inside container
 		snprintf(szMsgOthers, sizeof(szMsgOthers), g_Cfg.GetDefaultMsg(DEFMSG_MSG_EMOTE_7), GetName(), pszTextThem);
-		strncpy(szMsgYou, szMsgOthers, sizeof(szMsgYou));
-		szMsgYou[sizeof(szMsgYou) - 1] = '\0';
+		strncpy(szMsgYou, szMsgOthers, COUNTOF(szMsgYou));
+		szMsgYou[COUNTOF(szMsgYou) - 1] = '\0';
 	}
 
 	pObjTop->UpdateObjMessage(szMsgOthers, szMsgYou, pClientExclude, defaultHue, TALKMODE_EMOTE, defaultFont, defaultUnicode);
@@ -1100,44 +1100,43 @@ bool CObjBase::r_WriteVal(LPCTSTR pszKey, CGString &sVal, CTextConsole *pSrc)
 		case OC_ISCONT:
 			sVal.FormatVal(IsContainer());
 			break;
-		case OC_ISNEARTYPETOP:
 		case OC_ISNEARTYPE:
+		case OC_ISNEARTYPETOP:
 		{
-			bool fReturnP = false;
 			pszKey += (index == OC_ISNEARTYPETOP) ? 13 : 10;
+
+			bool fReturnP = false;
 			if ( !strnicmp(pszKey, ".P", 2) )
 			{
-				fReturnP = true;
 				pszKey += 2;
+				fReturnP = true;
 			}
-			SkipDotSeparator(pszKey);
-			SkipArgSeparator(pszKey);
 
-			if ( GetTopPoint().IsValidPoint() )
+			if ( !GetTopPoint().IsValidPoint() )
 			{
-				IT_TYPE iType = static_cast<IT_TYPE>(g_Cfg.ResourceGetIndexType(RES_TYPEDEF, pszKey));
+				sVal = "0";
+				return true;
+			}
 
-				SkipIdentifier(pszKey);
-				SkipDotSeparator(pszKey);
-				SkipArgSeparator(pszKey);
+			TCHAR *ppArgs[4];
+			size_t iArgQty = Str_ParseCmds(const_cast<TCHAR *>(pszKey), ppArgs, COUNTOF(ppArgs), ", ");
+			if ( iArgQty < 1 )
+				return false;
 
-				int iDistance = *pszKey ? static_cast<int>(g_Exp.GetVal(pszKey)) : 0;
-				bool fCheckMulti = *pszKey ? (g_Exp.GetVal(pszKey) != 0) : false;
-				bool fLimitZ = *pszKey ? (g_Exp.GetVal(pszKey) != 0) : false;
+			IT_TYPE iType = static_cast<IT_TYPE>(g_Cfg.ResourceGetIndexType(RES_TYPEDEF, ppArgs[0]));
 
-				if ( fReturnP )
-				{
-					CPointMap pt = (index == OC_ISNEARTYPETOP) ? g_World.FindTypeNear_Top(GetTopPoint(), iType, iDistance) : g_World.FindItemTypeNearby(GetTopPoint(), iType, iDistance, fCheckMulti, fLimitZ);
-					if ( pt.IsValidPoint() )
-						sVal = pt.WriteUsed();
-					else
-						sVal = "0";
-				}
-				else
-					sVal.FormatVal((index == OC_ISNEARTYPETOP) ? g_World.IsTypeNear_Top(GetTopPoint(), iType, iDistance) : g_World.IsItemTypeNear(GetTopPoint(), iType, iDistance, fCheckMulti, fLimitZ));
+			int iDistance = (iArgQty > 1) ? ATOI(ppArgs[1]) : 0;
+			bool fCheckMulti = (iArgQty > 2) ? (ATOI(ppArgs[2]) != 0) : false;
+			bool fLimitZ = (iArgQty > 3) ? (ATOI(ppArgs[3]) != 0) : false;
+
+			if ( fReturnP )
+			{
+				CPointMap pt = (index == OC_ISNEARTYPETOP) ? g_World.FindTypeNear_Top(GetTopPoint(), iType, iDistance) : g_World.FindItemTypeNearby(GetTopPoint(), iType, iDistance, fCheckMulti, fLimitZ);
+				sVal = pt.IsValidPoint() ? pt.WriteUsed() : "0";
 			}
 			else
-				sVal = "0";
+				sVal.FormatVal((index == OC_ISNEARTYPETOP) ? g_World.IsTypeNear_Top(GetTopPoint(), iType, iDistance) : g_World.IsItemTypeNear(GetTopPoint(), iType, iDistance, fCheckMulti, fLimitZ));
+
 			return true;
 		}
 		case OC_ISPLAYER:
@@ -1291,7 +1290,7 @@ bool CObjBase::r_WriteVal(LPCTSTR pszKey, CGString &sVal, CTextConsole *pSrc)
 		case OC_TAG:
 		case OC_TAG0:
 		{
-			pszKey += (index == OC_TAG0)? 4 : 3;
+			pszKey += (index == OC_TAG0) ? 4 : 3;
 			if ( *pszKey == '.' )
 			{
 				++pszKey;
@@ -2278,6 +2277,7 @@ bool CObjBase::r_Verb(CScript &s, CTextConsole *pSrc)
 			{
 				case 4:
 					pItemSrc = static_cast<CGrayUID>(static_cast<DWORD>(piCmd[3])).ItemFind();
+					// fall through
 				case 3:
 					pCharSrc = (piCmd[2] == -1) ? dynamic_cast<CChar *>(this) : static_cast<CGrayUID>(static_cast<DWORD>(piCmd[2])).CharFind();
 					break;

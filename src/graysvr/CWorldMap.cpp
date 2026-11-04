@@ -454,13 +454,21 @@ CPointMap CWorld::FindItemTypeNearby(const CPointMap &pt, IT_TYPE type, int iDis
 
 	// Check map statics
 	rect.SetRect(pt.m_x - iDist, pt.m_y - iDist, pt.m_x + iDist + 1, pt.m_y + iDist + 1, pt.m_map);
+	CPointMap ptMapBlockPrev;
+	ptMapBlockPrev.InitPoint();
 	const CGrayMapBlock *pMapBlock = NULL;
 	const CUOStaticItemRec *pStatic = NULL;
 	const CItemBase *pItemDef = NULL;
-	for ( int x = rect.m_left; x < rect.m_right; x += UO_BLOCK_SIZE )
+	for ( int x = rect.m_left; x < rect.m_right; ++x )
 	{
-		for ( int y = rect.m_top; y < rect.m_bottom; y += UO_BLOCK_SIZE )
+		for ( int y = rect.m_top; y < rect.m_bottom; ++y )
 		{
+			CPointMap ptMapBlock(UO_BLOCK_ALIGN(x), UO_BLOCK_ALIGN(y));
+			if ( ptMapBlock.IsSame2D(ptMapBlockPrev) )
+				continue;
+
+			ptMapBlockPrev = ptMapBlock;
+
 			CPointMap ptTest(static_cast<signed short>(x), static_cast<signed short>(y), pt.m_z, pt.m_map);
 			pMapBlock = GetMapBlock(ptTest);
 			if ( !pMapBlock )

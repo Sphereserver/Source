@@ -267,6 +267,12 @@ RealType CVarFloat::GetSingle(LPCTSTR &pszArgs)
 
 			switch ( static_cast<INTRINSIC_TYPE>(index) )
 			{
+				case INTRINSIC_ABS:
+				{
+					iCount = 1;
+					dResult = static_cast<RealType>(fabs(MakeFloatMath(pszArgs)));
+					break;
+				}
 				case INTRINSIC_ARCCOS:
 				{
 					if ( *pszArgs != '\0' )
@@ -315,7 +321,7 @@ RealType CVarFloat::GetSingle(LPCTSTR &pszArgs)
 				case INTRINSIC_ISNUMBER:
 				{
 					TCHAR *pchEnd;
-					static_cast<void>(strtol(pszArgs, &pchEnd, 10));
+					static_cast<void>(strtod(pszArgs, &pchEnd));
 
 					iCount = 1;
 					dResult = (*pchEnd == '\0') ? 1.0 : 0.0;

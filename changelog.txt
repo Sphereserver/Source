@@ -1908,3 +1908,6 @@ Changed: Improved script expression parsing
 Changed: Increased MULTIDEF max ID from 0x2000 to 0x3000
 Fixed: Animal Taming skill allowing tame vendor NPCs
 Fixed: Herding skill allowing herd tamed NPCs
+
+04-11-2026, Coruja
+Fixed: ISNEARTYPE function and <floatval ABS()> / <floatval ISNUMBER()> intrinsic functions not working correctly
